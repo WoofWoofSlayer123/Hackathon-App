@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EvalPro — Teacher Evaluation System</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#f5f5f3;color:#1a1a18;font-size:14px;line-height:1.5}
+.app{min-height:100vh;display:flex;flex-direction:column}
+.screen{display:none;flex-direction:column;flex:1}
+.screen.active{display:flex}
+.topbar{background:#fff;border-bottom:0.5px solid rgba(0,0,0,0.12);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;flex-wrap:wrap;gap:8px}
+.topbar-brand{font-size:15px;font-weight:500}
+.topbar-sub{font-size:12px;color:#666}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500}
+.badge-student{background:#EEEDFE;color:#3C3489}
+.badge-proghead{background:#E1F5EE;color:#085041}
+.badge-dean{background:#FAEEDA;color:#633806}
+.badge-admin{background:#E6F1FB;color:#0C447C}
+.badge-success{background:#EAF3DE;color:#3B6D11}
+.badge-program{background:#E6F1FB;color:#0C447C;font-family:monospace;letter-spacing:.03em}
+.content{flex:1;padding:20px;max-width:900px;width:100%;margin:0 auto}
+.card{background:#fff;border:0.5px solid rgba(0,0,0,0.12);border-radius:12px;padding:20px;margin-bottom:16px}
+.card-sm{padding:14px 16px}
+.section-title{font-size:11px;font-weight:500;color:#888;text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px}
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:16px}
+.metric{background:#f5f5f3;border-radius:8px;padding:12px;text-align:center}
+.metric-val{font-size:22px;font-weight:500}
+.metric-lbl{font-size:11px;color:#888;margin-top:2px}
+.teacher-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:0.5px solid rgba(0,0,0,0.08)}
+.teacher-row:last-child{border-bottom:none}
+.avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex-shrink:0}
+.score-bar-wrap{flex:1;min-width:0}
+.score-bar-bg{height:6px;background:#f0f0ee;border-radius:999px;overflow:hidden;margin-top:4px}
+.score-bar-fill{height:100%;border-radius:999px;transition:width .4s ease}
+.score-num{font-size:15px;font-weight:500;min-width:36px;text-align:right}
+.form-group{margin-bottom:18px}
+.form-label{font-size:13px;color:#555;margin-bottom:6px;display:block}
+.form-label strong{color:#1a1a18;font-weight:500}
+.rating-row{display:flex;gap:8px;flex-wrap:wrap}
+.rating-btn{width:38px;height:38px;border-radius:8px;border:0.5px solid rgba(0,0,0,0.15);background:#f5f5f3;cursor:pointer;font-size:13px;font-weight:500;color:#666;transition:all .15s}
+.rating-btn:hover{border-color:rgba(0,0,0,0.3);color:#1a1a18}
+.rating-btn.sel{background:#3C3489;border-color:#3C3489;color:#fff}
+.btn{padding:9px 18px;border-radius:8px;border:0.5px solid rgba(0,0,0,0.2);background:#fff;color:#1a1a18;cursor:pointer;font-size:13px;font-weight:500;transition:all .15s}
+.btn:hover{background:#f5f5f3}
+.btn-primary{background:#3C3489;border-color:#3C3489;color:#fff}
+.btn-primary:hover{background:#534AB7;border-color:#534AB7}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+select,input[type=text],input[type=email],input[type=password],textarea{width:100%;padding:8px 10px;border:0.5px solid rgba(0,0,0,0.2);border-radius:8px;background:#fff;color:#1a1a18;font-size:13px;font-family:inherit}
+select:focus,input:focus,textarea:focus{outline:none;border-color:rgba(0,0,0,0.4)}
+.tabs{display:flex;gap:0;border-bottom:0.5px solid rgba(0,0,0,0.1);margin-bottom:16px}
+.tab{padding:8px 14px;font-size:13px;cursor:pointer;border-bottom:2px solid transparent;color:#888;margin-bottom:-1px}
+.tab.active{color:#1a1a18;font-weight:500;border-bottom-color:#534AB7}
+.login-card{background:#fff;border:0.5px solid rgba(0,0,0,0.12);border-radius:12px;padding:32px;width:100%;max-width:420px}
+.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}
+.role-opt{padding:12px;border-radius:8px;border:0.5px solid rgba(0,0,0,0.12);cursor:pointer;text-align:center;transition:all .15s}
+.role-opt:hover{border-color:rgba(0,0,0,0.3)}
+.role-opt.sel{border-color:#534AB7;background:#EEEDFE}
+.role-opt .role-icon{font-size:20px;margin-bottom:4px}
+.role-opt .role-name{font-size:12px;font-weight:500}
+.alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:12px}
+.alert-success{background:#EAF3DE;color:#3B6D11;border:0.5px solid #C0DD97}
+.alert-info{background:#E6F1FB;color:#185FA5;border:0.5px solid #B5D4F4}
+.chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;background:#f0f0ee;color:#666}
+.audit-row{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:0.5px solid rgba(0,0,0,0.08);font-size:12px}
+.audit-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:8px 10px;color:#888;font-weight:500;border-bottom:0.5px solid rgba(0,0,0,0.1);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+td{padding:8px 10px;border-bottom:0.5px solid rgba(0,0,0,0.07);color:#1a1a18}
+tr:last-child td{border-bottom:none}
+.nav-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.pill{padding:5px 12px;border-radius:999px;border:0.5px solid rgba(0,0,0,0.12);font-size:12px;cursor:pointer;background:#fff;color:#666}
+.pill.active{background:#EEEDFE;border-color:#AFA9EC;color:#3C3489;font-weight:500}
+.weight-tag{font-size:11px;color:#999;background:#f0f0ee;padding:2px 6px;border-radius:4px}
+.id-tag{font-size:11px;font-family:monospace;background:#f0f0ee;color:#555;padding:2px 8px;border-radius:4px}
+.id-prefix{display:none;align-items:center;padding:0 10px;background:#f0f0ee;border:0.5px solid rgba(0,0,0,0.2);border-right:none;border-radius:8px 0 0 8px;font-size:13px;font-weight:500;color:#555;white-space:nowrap;font-family:monospace}
+.field-hint{font-size:11px;color:#999;margin-top:4px}
+.field-error{display:none;font-size:12px;color:#A32D2D;margin-top:4px;font-weight:500}
+.prog-tag{font-family:monospace;font-size:10px;background:#f0f0ee;color:#555;padding:1px 5px;border-radius:3px}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;margin-right:6px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<!-- ═══════════════════════════════════ LOGIN ═══════════════════════════════════ -->
+<div class="screen active" id="screen-login" style="justify-content:center;align-items:center;min-height:100vh;padding:20px">
+  <div class="login-card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px">
+      <div style="width:32px;height:32px;background:#3C3489;border-radius:8px;display:flex;align-items:center;justify-content:center">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" rx="1" fill="white" opacity=".8"/><rect x="9" y="2" width="5" height="5" rx="1" fill="white"/><rect x="2" y="9" width="5" height="5" rx="1" fill="white" opacity=".6"/><rect x="9" y="9" width="5" height="5" rx="1" fill="white" opacity=".4"/></svg>
+      </div>
+      <div>
+        <div style="font-size:15px;font-weight:500">EvalPro</div>
+        <div style="font-size:11px;color:#888">Teacher Evaluation System</div>
+      </div>
+    </div>
+    <div style="font-size:13px;color:#888;margin-bottom:20px">Select your role to continue</div>
+    <div class="role-grid">
+      <div class="role-opt sel" onclick="selectRole('student',this)"><div class="role-icon">🎓</div><div class="role-name">Student</div></div>
+      <div class="role-opt" onclick="selectRole('proghead',this)"><div class="role-icon">📋</div><div class="role-name">Program Head</div></div>
+      <div class="role-opt" onclick="selectRole('dean',this)"><div class="role-icon">🏛️</div><div class="role-name">Dean</div></div>
+      <div class="role-opt" onclick="selectRole('admin',this)"><div class="role-icon">⚙️</div><div class="role-name">Admin</div></div>
+    </div>
+
+    <!-- Program dropdown — students only -->
+    <div class="form-group" id="program-group" style="margin-bottom:12px">
+      <label class="form-label"><strong>Course / Program</strong></label>
+      <select id="login-program">
+        <option value="">— Select your program —</option>
+        <option value="BSIT">BSIT — Bachelor of Science in Information Technology</option>
+        <option value="BSCS">BSCS — Bachelor of Science in Computer Science</option>
+        <option value="BSIS">BSIS — Bachelor of Science in Information Systems</option>
+        <option value="BSCE">BSCE — Bachelor of Science in Civil Engineering</option>
+        <option value="BSEE">BSEE — Bachelor of Science in Electrical Engineering</option>
+        <option value="BSN">BSN — Bachelor of Science in Nursing</option>
+        <option value="BSBA">BSBA — Bachelor of Science in Business Administration</option>
+        <option value="BSED">BSED — Bachelor of Science in Education</option>
+      </select>
+      <div class="field-error" id="program-error"></div>
+    </div>
+
+    <div class="form-group" style="margin-bottom:12px">
+      <label class="form-label" id="id-label"><strong>Student ID</strong></label>
+      <div style="display:flex;align-items:stretch">
+        <div class="id-prefix" id="id-prefix"></div>
+        <input type="text" id="login-id" placeholder="e.g. 2023-00123" style="flex:1;font-family:monospace">
+      </div>
+      <div class="field-hint" id="id-hint">Enter your university-issued student number</div>
+      <div class="field-error" id="id-error"></div>
+    </div>
+
+    <div class="form-group" style="margin-bottom:20px">
+      <label class="form-label"><strong>Email</strong></label>
+      <input type="email" id="login-email" placeholder="you@university.edu">
+      <div class="field-error" id="email-error"></div>
+    </div>
+
+    <button class="btn btn-primary" id="login-btn" style="width:100%;margin-top:8px" onclick="doLogin()">Sign in →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ STUDENT ═══════════════════════════════════ -->
+<div class="screen" id="screen-student">
+  <div class="topbar">
+    <div>
+      <div class="topbar-brand">EvalPro</div>
+      <div class="topbar-sub" id="student-topbar-sub">Student Evaluation</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="badge badge-student">Student</span>
+      <span class="badge badge-program" id="student-program-badge"></span>
+      <span class="id-tag" id="student-id-tag"></span>
+      <button class="btn btn-sm" onclick="logout()">Sign out</button>
+    </div>
+  </div>
+  <div class="content">
+
+    <div class="card card-sm" style="border-left:3px solid #534AB7;border-radius:0 12px 12px 0">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <div>
+          <div class="section-title" style="margin-bottom:4px">Enrolled program — teacher list locked to</div>
+          <div style="font-size:18px;font-weight:500;font-family:monospace;color:#3C3489" id="banner-program-code"></div>
+          <div style="font-size:12px;color:#888;margin-top:2px" id="banner-program-full"></div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:11px;color:#888;margin-bottom:2px">Available teachers</div>
+          <div style="font-size:22px;font-weight:500;color:#3C3489" id="banner-teacher-count">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Select teacher to evaluate</div>
+      <select id="student-teacher-select"></select>
+      <div class="field-hint" id="teacher-select-hint" style="margin-top:6px"></div>
+    </div>
+
+    <div id="student-eval-done" class="alert alert-success hidden" style="display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div>
+        <div style="font-weight:500;margin-bottom:2px">Evaluation submitted anonymously!</div>
+        <div id="submitted-teachers-list" style="font-size:12px;opacity:.85"></div>
+      </div>
+      <button class="btn btn-sm" style="background:#fff;border-color:rgba(255,255,255,.5);color:#3B6D11;white-space:nowrap" onclick="evaluateAnotherTeacher()">Evaluate another teacher →</button>
+    </div>
+
+    <div id="student-form">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+          <div style="font-size:15px;font-weight:500">Student Evaluation Form</div>
+          <span class="weight-tag">50% weight</span>
+        </div>
+        <div style="font-size:12px;color:#888;margin-bottom:20px">Your Student ID is never stored with your responses. Rate 1–5.</div>
+        <div class="form-group"><label class="form-label"><strong>Teaching Clarity</strong> — Explanations are clear and easy to understand</label><div class="rating-row" id="r-clarity"></div></div>
+        <div class="form-group"><label class="form-label"><strong>Student Engagement</strong> — Encourages participation and discussion</label><div class="rating-row" id="r-engage"></div></div>
+        <div class="form-group"><label class="form-label"><strong>Fairness</strong> — Grading and treatment are fair and consistent</label><div class="rating-row" id="r-fair"></div></div>
+        <div class="form-group"><label class="form-label"><strong>Feedback Quality</strong> — Provides useful and timely feedback</label><div class="rating-row" id="r-feedback"></div></div>
+        <div class="form-group"><label class="form-label"><strong>Responsiveness</strong> — Available and responds to questions</label><div class="rating-row" id="r-respond"></div></div>
+        <div class="form-group"><label class="form-label">Comments <span style="color:#bbb">(optional, anonymous)</span></label><textarea rows="3" placeholder="Any additional feedback..." id="student-comments"></textarea></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="student-submit-btn" onclick="submitStudentEval()">Submit evaluation</button>
+          <button class="btn" onclick="clearStudentForm()">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-sm">
+      <div class="section-title">Evaluation periods</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="badge badge-success" id="period-badge">Loading...</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ PROGRAM HEAD ═══════════════════════════════════ -->
+<div class="screen" id="screen-proghead">
+  <div class="topbar">
+    <div><div class="topbar-brand">EvalPro</div><div class="topbar-sub">Program Head Dashboard</div></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="badge badge-proghead">Program Head</span>
+      <span class="id-tag" id="ph-id-tag"></span>
+      <button class="btn btn-sm" onclick="logout()">Sign out</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="tabs">
+      <div class="tab active" onclick="phTab('eval',this)">Evaluate Teachers</div>
+      <div class="tab" onclick="phTab('reports',this)">My Reports</div>
+    </div>
+    <div id="ph-eval">
+      <div class="card"><div class="section-title">Select teacher</div><select id="ph-teacher-select"></select></div>
+      <div id="ph-eval-done" class="alert alert-success hidden">Evaluation submitted. Audit log recorded.</div>
+      <div class="card" id="ph-form">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+          <div style="font-size:15px;font-weight:500">Program Head Evaluation</div><span class="weight-tag">30% weight</span>
+        </div>
+        <div style="font-size:12px;color:#888;margin-bottom:20px">Evaluating curriculum alignment, assessment design, and mentoring.</div>
+        <div class="form-group"><label class="form-label"><strong>Curriculum Alignment</strong> — Lessons align with program objectives</label><div class="rating-row" id="ph-r-curr"></div></div>
+        <div class="form-group"><label class="form-label"><strong>Assessment Design</strong> — Exams and projects are appropriately designed</label><div class="rating-row" id="ph-r-assess"></div></div>
+        <div class="form-group"><label class="form-label"><strong>Mentoring</strong> — Supports student academic growth beyond class</label><div class="rating-row" id="ph-r-mentor"></div></div>
+        <div class="form-group"><label class="form-label"><strong>Collaboration</strong> — Works well with department and peers</label><div class="rating-row" id="ph-r-collab"></div></div>
+        <div class="form-group"><label class="form-label">Evaluation notes</label><textarea rows="3" placeholder="Observations, recommendations..." id="ph-comments"></textarea></div>
+        <button class="btn btn-primary" id="ph-submit-btn" onclick="submitPHEval()">Submit evaluation</button>
+      </div>
+    </div>
+    <div id="ph-reports" class="hidden">
+      <div class="card"><div class="section-title">Teacher scores — program view</div><div id="ph-teacher-list"><div style="color:#888;font-size:13px;padding:12px 0">Loading...</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ DEAN ═══════════════════════════════════ -->
+<div class="screen" id="screen-dean">
+  <div class="topbar">
+    <div><div class="topbar-brand">EvalPro</div><div class="topbar-sub">Dean's Dashboard</div></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="badge badge-dean">Dean</span>
+      <span class="id-tag" id="dean-id-tag"></span>
+      <button class="btn btn-sm" onclick="logout()">Sign out</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="tabs">
+      <div class="tab active" onclick="deanTab('eval',this)">Evaluate Teachers</div>
+      <div class="tab" onclick="deanTab('overview',this)">College Overview</div>
+    </div>
+    <div id="dean-eval">
+      <div class="card"><select id="dean-teacher-select"></select></div>
+      <div id="dean-eval-done" class="alert alert-success hidden">Evaluation submitted. Audit log recorded.</div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+          <div style="font-size:15px;font-weight:500">Dean's Evaluation</div><span class="weight-tag">20% weight</span>
+        </div>
+        <div style="font-size:12px;color:#888;margin-bottom:20px">Evaluating professional commitment, attendance, and instructional quality.</div>
+        <div class="form-group"><label class="form-label"><strong>Attendance & Punctuality</strong></label><div class="rating-row" id="dean-r-attend"></div></div>
+        <div class="form-group"><label class="form-label"><strong>Professional Commitment</strong></label><div class="rating-row" id="dean-r-commit"></div></div>
+        <div class="form-group"><label class="form-label"><strong>Instructional Quality</strong></label><div class="rating-row" id="dean-r-quality"></div></div>
+        <div class="form-group"><label class="form-label"><strong>Institutional Compliance</strong></label><div class="rating-row" id="dean-r-comply"></div></div>
+        <div class="form-group"><label class="form-label">Dean's remarks</label><textarea rows="3" placeholder="Overall assessment..." id="dean-comments"></textarea></div>
+        <button class="btn btn-primary" id="dean-submit-btn" onclick="submitDeanEval()">Submit evaluation</button>
+      </div>
+    </div>
+    <div id="dean-overview" class="hidden">
+      <div class="metric-grid">
+        <div class="metric"><div class="metric-val" id="dean-total-evals">—</div><div class="metric-lbl">Total evaluations</div></div>
+        <div class="metric"><div class="metric-val" id="dean-total-teachers">—</div><div class="metric-lbl">Teachers evaluated</div></div>
+        <div class="metric"><div class="metric-val" id="dean-avg-score">—</div><div class="metric-lbl">College average</div></div>
+        <div class="metric"><div class="metric-val">—</div><div class="metric-lbl">Completion rate</div></div>
+      </div>
+      <div class="card"><div class="section-title">All teachers — composite scores</div><div id="dean-teacher-list"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ ADMIN ═══════════════════════════════════ -->
+<div class="screen" id="screen-admin">
+  <div class="topbar">
+    <div><div class="topbar-brand">EvalPro</div><div class="topbar-sub">Admin Console</div></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="badge badge-admin">Admin</span>
+      <span class="id-tag" id="admin-id-tag"></span>
+      <button class="btn btn-sm" onclick="logout()">Sign out</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="nav-pills">
+      <div class="pill active" onclick="adminTab('dashboard',this)">Dashboard</div>
+      <div class="pill" onclick="adminTab('teachers',this)">Teachers</div>
+      <div class="pill" onclick="adminTab('audit',this)">Audit Log</div>
+      <div class="pill" onclick="adminTab('export',this)">Export</div>
+      <div class="pill" onclick="adminTab('reminders',this)">Reminders</div>
+    </div>
+
+    <div id="admin-dashboard">
+      <div class="metric-grid">
+        <div class="metric"><div class="metric-val" id="a-total">—</div><div class="metric-lbl">Total evaluations</div></div>
+        <div class="metric"><div class="metric-val" id="a-teacher-count">—</div><div class="metric-lbl">Teachers</div></div>
+        <div class="metric"><div class="metric-val" id="a-avg">—</div><div class="metric-lbl">Avg composite</div></div>
+        <div class="metric"><div class="metric-val" id="a-pending">—</div><div class="metric-lbl">Pending (students)</div></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Evaluations by rater type</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+          <div style="text-align:center;padding:12px;background:#f5f5f3;border-radius:8px">
+            <div style="font-size:18px;font-weight:500" id="a-student-count">—</div>
+            <div style="font-size:11px;color:#888">Student (50%)</div>
+            <div style="margin-top:6px;height:4px;background:#EEEDFE;border-radius:999px"><div id="a-student-bar" style="height:100%;background:#534AB7;border-radius:999px;transition:width .4s"></div></div>
+          </div>
+          <div style="text-align:center;padding:12px;background:#f5f5f3;border-radius:8px">
+            <div style="font-size:18px;font-weight:500" id="a-ph-count">—</div>
+            <div style="font-size:11px;color:#888">Prog. Head (30%)</div>
+            <div style="margin-top:6px;height:4px;background:#E1F5EE;border-radius:999px"><div id="a-ph-bar" style="height:100%;background:#0F6E56;border-radius:999px;transition:width .4s"></div></div>
+          </div>
+          <div style="text-align:center;padding:12px;background:#f5f5f3;border-radius:8px">
+            <div style="font-size:18px;font-weight:500" id="a-dean-count">—</div>
+            <div style="font-size:11px;color:#888">Dean (20%)</div>
+            <div style="margin-top:6px;height:4px;background:#FAEEDA;border-radius:999px"><div id="a-dean-bar" style="height:100%;background:#BA7517;border-radius:999px;transition:width .4s"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card"><div class="section-title">Top teachers this period</div><div id="admin-top-list"><div style="color:#888;font-size:13px;padding:12px 0">Loading...</div></div></div>
+    </div>
+
+    <div id="admin-teachers" class="hidden">
+      <div class="card" style="margin-bottom:12px">
+        <div class="section-title">Add teacher</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end">
+          <div><label class="form-label" style="margin-bottom:4px">Name</label><input type="text" id="new-teacher-name" placeholder="Full name"></div>
+          <div>
+            <label class="form-label" style="margin-bottom:4px">Assign to program(s)</label>
+            <select id="new-teacher-program">
+              <option value="">— Select —</option>
+              <option value="BSIT">BSIT</option><option value="BSCS">BSCS</option>
+              <option value="BSIS">BSIS</option><option value="BSCE">BSCE</option>
+              <option value="BSEE">BSEE</option><option value="BSN">BSN</option>
+              <option value="BSBA">BSBA</option><option value="BSED">BSED</option>
+              <option value="ALL">ALL — College-wide</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="addTeacher()" style="height:38px">Add</button>
+        </div>
+      </div>
+      <div class="card"><div class="section-title">All teachers</div>
+        <table><thead><tr><th>Name</th><th>Program(s)</th><th>Composite</th><th>Evaluations</th><th>Status</th></tr></thead>
+        <tbody id="teacher-table"></tbody></table>
+      </div>
+    </div>
+
+    <div id="admin-audit" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div class="section-title" style="margin-bottom:0">Audit log</div>
+          <span class="chip">Immutable record</span>
+        </div>
+        <div id="audit-log-list"><div style="color:#888;font-size:13px;padding:12px 0">Loading...</div></div>
+      </div>
+    </div>
+
+    <div id="admin-export" class="hidden">
+      <div class="card">
+        <div class="section-title">Export data</div>
+        <div style="display:grid;gap:10px">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;background:#f5f5f3;border-radius:8px">
+            <div><div style="font-weight:500;font-size:13px">Composite scores report</div><div style="font-size:11px;color:#888;margin-top:2px">All teachers, all raters, weighted averages</div></div>
+            <div class="btn-row" style="margin:0"><button class="btn btn-sm btn-primary" onclick="exportCSV()">CSV</button><button class="btn btn-sm" onclick="exportPDF()">PDF</button></div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;background:#f5f5f3;border-radius:8px">
+            <div><div style="font-weight:500;font-size:13px">Audit log export</div><div style="font-size:11px;color:#888;margin-top:2px">Full trail with User IDs and timestamps</div></div>
+            <div class="btn-row" style="margin:0"><button class="btn btn-sm" onclick="exportAuditCSV()">CSV</button><button class="btn btn-sm" onclick="exportAuditPDF()">PDF</button></div>
+          </div>
+        </div>
+        <div id="export-msg" class="hidden" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+    <div id="admin-reminders" class="hidden">
+      <div class="card" style="margin-bottom:12px">
+        <div class="section-title">EmailJS setup</div>
+        <div style="font-size:12px;color:#888;margin-bottom:12px">
+          Free at <a href="https://emailjs.com" target="_blank" style="color:#3C3489;text-decoration:none">emailjs.com</a> — 200 emails/month free. Connect your Gmail, create a template, paste the IDs below.
+        </div>
+        <div style="display:grid;gap:8px;margin-bottom:10px">
+          <div>
+            <label class="form-label" style="margin-bottom:3px"><strong>Service ID</strong></label>
+            <input type="text" id="ejs-service" placeholder="service_xxxxxxx" style="font-family:monospace">
+          </div>
+          <div>
+            <label class="form-label" style="margin-bottom:3px"><strong>Template ID</strong></label>
+            <input type="text" id="ejs-template" placeholder="template_xxxxxxx" style="font-family:monospace">
+          </div>
+          <div>
+            <label class="form-label" style="margin-bottom:3px"><strong>Public Key</strong></label>
+            <input type="text" id="ejs-pubkey" placeholder="xxxxxxxxxxxxxxxxxxxx" style="font-family:monospace">
+          </div>
+        </div>
+        <div style="background:#f0f0ee;border-radius:8px;padding:10px 12px;font-size:11px;color:#666;line-height:1.6">
+          Your EmailJS template must have these variables:<br>
+          <code style="background:#fff;padding:1px 5px;border-radius:3px;margin:2px">{{to_name}}</code>
+          <code style="background:#fff;padding:1px 5px;border-radius:3px;margin:2px">{{to_email}}</code>
+          <code style="background:#fff;padding:1px 5px;border-radius:3px;margin:2px">{{subject}}</code>
+          <code style="background:#fff;padding:1px 5px;border-radius:3px;margin:2px">{{message}}</code>
+          <code style="background:#fff;padding:1px 5px;border-radius:3px;margin:2px">{{period}}</code>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title">Send reminders</div>
+        <div style="display:grid;gap:8px;margin-bottom:16px">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:0.5px solid rgba(0,0,0,0.12);border-radius:8px">
+            <div><div style="font-weight:500;font-size:13px">Students — incomplete evaluations</div><div style="font-size:11px;color:#888">All registered students</div></div>
+            <button class="btn btn-sm btn-primary" onclick="sendReminder('students')">Send now</button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:0.5px solid rgba(0,0,0,0.12);border-radius:8px">
+            <div><div style="font-weight:500;font-size:13px">Program Heads — pending reviews</div><div style="font-size:11px;color:#888">All program heads</div></div>
+            <button class="btn btn-sm" onclick="sendReminder('heads')">Send now</button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:0.5px solid rgba(0,0,0,0.12);border-radius:8px">
+            <div><div style="font-weight:500;font-size:13px">Deans — deadline reminder</div><div style="font-size:11px;color:#888">All deans</div></div>
+            <button class="btn btn-sm" onclick="sendReminder('deans')">Send now</button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:0.5px solid rgba(0,0,0,0.12);border-radius:8px">
+            <div><div style="font-weight:500;font-size:13px">All users — general reminder</div><div style="font-size:11px;color:#888">Everyone who hasn't submitted</div></div>
+            <button class="btn btn-sm" onclick="sendReminder('all')">Send now</button>
+          </div>
+        </div>
+        <div style="font-size:11px;color:#888;margin-bottom:8px;font-weight:500;text-transform:uppercase;letter-spacing:.04em">Automated schedule</div>
+        <div style="display:grid;gap:6px;font-size:13px">
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:0.5px solid rgba(0,0,0,0.07)"><span>First reminder</span><span class="chip">7 days before deadline</span></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:0.5px solid rgba(0,0,0,0.07)"><span>Second reminder</span><span class="chip">3 days before deadline</span></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0"><span>Final reminder</span><span class="chip">1 day before deadline</span></div>
+        </div>
+        <div id="reminder-log" style="font-size:12px;color:#bbb;margin-top:16px;white-space:pre-line">No reminders sent this session.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     FIREBASE SDK  — replace type="module" script below with your config
+     ═══════════════════════════════════════════════════════════════ -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import {
+  getAuth, signInWithEmailAndPassword,
+  createUserWithEmailAndPassword, signOut
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import {
+  getFirestore, collection, doc, getDoc, getDocs,
+  addDoc, setDoc, query, where, orderBy, limit,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+// ─── PASTE YOUR FIREBASE CONFIG HERE ────────────────────────────
+const firebaseConfig = {
+  apiKey: "AIzaSyCHnXW0-IPILGXSHuQw82gXnqwDiO4vjC8",
+  authDomain: "hackathon-app-d66e2.firebaseapp.com",
+  projectId: "hackathon-app-d66e2",
+  storageBucket: "hackathon-app-d66e2.firebasestorage.app",
+  messagingSenderId: "666292761914",
+  appId: "1:666292761914:web:fe2bfb3fa240d2ab934c03"
+};
+// ────────────────────────────────────────────────────────────────
+
+const firebaseApp = initializeApp(firebaseConfig);
+const auth        = getAuth(firebaseApp);
+const db          = getFirestore(firebaseApp);
+
+// ─── State ────────────────────────────────────────────────────────
+// Store state on window so it's accessible across module scope
+window.currentRole    = 'student';
+window.currentUserId  = '';
+window.currentProgram = '';
+window.currentUser    = null;
+window._activePeriod  = null;
+
+// Local aliases for convenience inside this module
+let currentRole    = window.currentRole;
+let currentUserId  = window.currentUserId;
+let currentProgram = window.currentProgram;
+let currentUser    = window.currentUser;
+let _activePeriod  = window._activePeriod;
+
+const programNames = {
+  BSIT:'Bachelor of Science in Information Technology',
+  BSCS:'Bachelor of Science in Computer Science',
+  BSIS:'Bachelor of Science in Information Systems',
+  BSCE:'Bachelor of Science in Civil Engineering',
+  BSEE:'Bachelor of Science in Electrical Engineering',
+  BSN: 'Bachelor of Science in Nursing',
+  BSBA:'Bachelor of Science in Business Administration',
+  BSED:'Bachelor of Science in Education',
+};
+
+const idConfig = {
+  student: {label:'Student ID',  placeholder:'e.g. 2023-00123', hint:'Enter your university-issued student number', prefix:null},
+  proghead:{label:'Employee ID', placeholder:'0042',            hint:'Must start with EMP- (e.g. EMP-0042)',        prefix:'EMP-'},
+  dean:    {label:'Employee ID', placeholder:'0010',            hint:'Must start with EMP- (e.g. EMP-0010)',        prefix:'EMP-'},
+  admin:   {label:'Admin ID',    placeholder:'001',             hint:'Must start with ADMIN- (e.g. ADMIN-001)',     prefix:'ADMIN-'},
+};
+
+const dbRoleMap = { student:'student', proghead:'program_head', dean:'dean', admin:'admin' };
+const uiRoleMap = { program_head:'proghead' };
+
+// ─── Helpers ─────────────────────────────────────────────────────
+function scoreColor(v){ return v>=4.5?'#0F6E56':v>=4.0?'#3C3489':v>=3.5?'#BA7517':'#A32D2D'; }
+function showErr(id,msg){ const e=document.getElementById(id); e.textContent=msg; e.style.display='block'; }
+function hideErr(id){ document.getElementById(id).style.display='none'; }
+function progTag(p){ return (!p||p.length===0)?'—':p.includes('ALL')?'College-wide':p.join(', '); }
+
+async function writeAudit(action, meta={}){
+  try {
+    await addDoc(collection(db,'auditLogs'),{
+      userId: currentUser?.uid||null,
+      userCode: currentUserId||'anonymous',
+      role: currentRole,
+      action, metadata: meta,
+      createdAt: serverTimestamp()
+    });
+  } catch(e){ console.error('[audit]',e); }
+}
+
+// ─── Role selection ───────────────────────────────────────────────
+window.selectRole = function(r, el){
+  currentRole = r;
+  document.querySelectorAll('.role-opt').forEach(x=>x.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('program-group').style.display = r==='student'?'':'none';
+  const cfg = idConfig[r];
+  document.getElementById('id-label').innerHTML = '<strong>'+cfg.label+'</strong>';
+  const inp = document.getElementById('login-id');
+  const pre = document.getElementById('id-prefix');
+  if(cfg.prefix){
+    pre.textContent=cfg.prefix; pre.style.display='flex';
+    inp.placeholder=cfg.placeholder;
+    inp.style.borderRadius='0 8px 8px 0'; inp.style.borderLeft='none';
+  } else {
+    pre.style.display='none'; inp.placeholder=cfg.placeholder;
+    inp.style.borderRadius='8px'; inp.style.borderLeft='';
+  }
+  inp.value='';
+  document.getElementById('id-hint').textContent=cfg.hint;
+  ['id-error','email-error','program-error'].forEach(hideErr);
+};
+
+// ─── Login — no password needed ───────────────────────────────────
+// Strategy: use email as identity, auto-generate a deterministic
+// internal password from the email so users never need to type one.
+// The "password" is derived server-side and invisible to the user.
+window.doLogin = async function(){
+  const cfg    = idConfig[currentRole];
+  const suffix = document.getElementById('login-id').value.trim();
+  const email  = document.getElementById('login-email').value.trim();
+  const prog   = document.getElementById('login-program').value;
+  let ok = true;
+  ['id-error','email-error','program-error'].forEach(hideErr);
+
+  if(currentRole==='student'&&!prog){
+    showErr('program-error','Please select your course/program.'); ok=false;
+  }
+  if(!suffix){
+    showErr('id-error','Please enter your '+cfg.label+'.'); ok=false;
+  } else if(cfg.prefix&&!/^\d+$/.test(suffix)){
+    showErr('id-error','Enter only the numbers after '+cfg.prefix+' — e.g. 0042.'); ok=false;
+  }
+  if(!email||!email.includes('@')){
+    showErr('email-error','Please enter a valid email address.'); ok=false;
+  }
+  if(!ok) return;
+
+  const userCode = cfg.prefix ? cfg.prefix+suffix : suffix;
+
+  // Derive an internal password the user never sees or types.
+  // Built from their email + a fixed app salt so it's always the same
+  // for the same person. They never need to remember or enter it.
+  const internalPassword = await derivePassword(email);
+
+  const btn = document.getElementById('login-btn');
+  btn.innerHTML = '<span class="spinner"></span>Signing in...'; btn.disabled=true;
+
+  try {
+    let cred;
+    let isNewUser = false;
+
+    // ── Try to sign in first ──────────────────────────────────────
+    try {
+      cred = await signInWithEmailAndPassword(auth, email, internalPassword);
+    } catch(signInErr){
+      if(signInErr.code === 'auth/too-many-requests'){
+        throw new Error('Too many attempts. Please wait a few minutes and try again.');
+      }
+      // Account doesn't exist — create it now
+      if(signInErr.code === 'auth/user-not-found' ||
+         signInErr.code === 'auth/invalid-credential'){
+        try {
+          cred = await createUserWithEmailAndPassword(auth, email, internalPassword);
+          isNewUser = true;
+        } catch(createErr){
+          if(createErr.code === 'auth/email-already-in-use'){
+            // Account exists but something changed — shouldn't happen, surface error
+            throw new Error('This email is already registered with a different ID. Contact your administrator.');
+          }
+          throw createErr;
+        }
+      } else {
+        throw signInErr;
+      }
+    }
+
+    currentUser = cred.user; window.currentUser = currentUser;
+
+    // ── Check / create Firestore profile ─────────────────────────
+    const userRef = doc(db,'users', cred.user.uid);
+    let uData;
+
+    const uSnap = await getDoc(userRef);
+
+    if(!uSnap.exists()){
+      // New user — write their profile to Firestore
+      const dbRole = dbRoleMap[currentRole] || currentRole;
+      uData = {
+        userCode,
+        email,
+        role:        dbRole,
+        programCode: currentRole==='student' ? prog : null,
+        isActive:    true,
+        createdAt:   serverTimestamp(),
+      };
+      await setDoc(userRef, uData);
+      await writeAudit('New account created', { userCode, role: dbRole });
+    } else {
+      uData = uSnap.data();
+
+      // Validate the ID they typed matches their stored profile
+      if(uData.userCode.toLowerCase() !== userCode.toLowerCase()){
+        await signOut(auth);
+        throw new Error('This ID does not match the account registered to this email.');
+      }
+      // Validate role matches
+      const expectedRole = uiRoleMap[uData.role] || uData.role;
+      if(expectedRole !== currentRole){
+        await signOut(auth);
+        throw new Error('You selected "'+currentRole+'" but this account is registered as "'+uData.role+'".');
+      }
+      await writeAudit('User logged in');
+    }
+
+    currentUserId  = uData.userCode || userCode; window.currentUserId = currentUserId;
+    currentProgram = uData.programCode || (currentRole==='student' ? prog : ''); window.currentProgram = currentProgram;
+
+    // ── Load active period ────────────────────────────────────────
+    const pSnap = await getDocs(query(
+      collection(db,'evaluationPeriods'), where('isActive','==',true)
+    ));
+    _activePeriod = pSnap.empty ? null : {id:pSnap.docs[0].id,...pSnap.docs[0].data()}; window._activePeriod = _activePeriod;
+
+    // ── Navigate to correct screen ────────────────────────────────
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById('screen-'+currentRole).classList.add('active');
+
+    if(currentRole==='student'){
+      document.getElementById('student-id-tag').textContent       = currentUserId;
+      document.getElementById('student-program-badge').textContent = currentProgram;
+      document.getElementById('student-topbar-sub').textContent   = 'Evaluation — '+currentProgram;
+      if(_activePeriod) document.getElementById('period-badge').textContent = _activePeriod.label+' — Open';
+      await setupStudentScreen(); buildRatingRows();
+    }
+    if(currentRole==='proghead'){
+      document.getElementById('ph-id-tag').textContent = currentUserId;
+      await populateTeacherSelect('ph-teacher-select'); buildPHRatingRows();
+    }
+    if(currentRole==='dean'){
+      document.getElementById('dean-id-tag').textContent = currentUserId;
+      await populateTeacherSelect('dean-teacher-select'); buildDeanRatingRows();
+    }
+    if(currentRole==='admin'){
+      document.getElementById('admin-id-tag').textContent = currentUserId;
+      await loadAdminDashboard();
+    }
+
+  } catch(err){
+    const friendlyErrors = {
+      'auth/invalid-email':          'Please enter a valid email address.',
+      'auth/network-request-failed': 'Network error. Check your internet connection.',
+      'auth/too-many-requests':      'Too many attempts. Please wait a few minutes.',
+    };
+    showErr('id-error', friendlyErrors[err.code] || err.message);
+  } finally {
+    btn.innerHTML='Sign in →'; btn.disabled=false;
+  }
+};
+
+// ─── Derive internal password from email ──────────────────────────
+// Users never see or type this — it's generated automatically.
+// Uses WebCrypto to hash email + app salt into a consistent password.
+async function derivePassword(email){
+  const salt = 'evalpro-2024-internal-v1';
+  const data = new TextEncoder().encode(email.toLowerCase() + salt);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,32);
+}
+
+// ─── Logout ───────────────────────────────────────────────────────
+window.logout = async function(){
+  await writeAudit('User logged out');
+  await signOut(auth);
+  currentUser=null; currentUserId=''; currentProgram=''; _activePeriod=null; window.currentUser=null; window.currentUserId=''; window.currentProgram=''; window._activePeriod=null;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-login').classList.add('active');
+  document.getElementById('login-id').value='';
+  document.getElementById('login-email').value='';
+  document.getElementById('login-program').value='';
+  document.getElementById('student-form').classList.remove('hidden');
+  document.getElementById('student-eval-done').classList.add('hidden');
+  document.getElementById('student-eval-done').style.display='';
+  window._submittedTeachers = [];
+  document.getElementById('ph-eval-done').classList.add('hidden');
+  document.getElementById('ph-form').style.cssText='';
+  document.getElementById('dean-eval-done').classList.add('hidden');
+};
+
+// ─── Load teachers ────────────────────────────────────────────────
+async function getTeachers(programCode){
+  const snap = await getDocs(query(collection(db,'teachers'),where('isActive','==',true)));
+  const all  = snap.docs.map(d=>({id:d.id,...d.data()}));
+  if(!programCode) return all;
+  return all.filter(t=>t.programs.includes('ALL')||t.programs.includes(programCode));
+}
+
+async function populateTeacherSelect(selId, programCode){
+  const list = await getTeachers(programCode||null);
+  const sel  = document.getElementById(selId); if(!sel) return;
+  sel.innerHTML='';
+  list.forEach(t=>{
+    const o=document.createElement('option'); o.value=t.id;
+    o.textContent=t.fullName+' ('+progTag(t.programs)+')';
+    sel.appendChild(o);
+  });
+}
+
+async function setupStudentScreen(){
+  const list = await getTeachers(currentProgram);
+  const sel  = document.getElementById('student-teacher-select'); sel.innerHTML='';
+  if(!list.length){
+    sel.innerHTML='<option disabled>No teachers assigned to '+currentProgram+' yet</option>';
+    document.getElementById('teacher-select-hint').textContent='Contact your administrator.';
+  } else {
+    list.forEach(t=>{
+      const o=document.createElement('option'); o.value=t.id;
+      o.textContent=t.fullName+' ('+progTag(t.programs)+')'; sel.appendChild(o);
+    });
+    document.getElementById('teacher-select-hint').textContent=
+      list.length+' teacher'+(list.length!==1?'s':'')+' assigned to '+currentProgram+'.';
+  }
+  document.getElementById('banner-program-code').textContent = currentProgram;
+  document.getElementById('banner-program-full').textContent = programNames[currentProgram]||'';
+  document.getElementById('banner-teacher-count').textContent = list.length;
+}
+
+// ─── Rating rows ──────────────────────────────────────────────────
+function buildRatingRow(id){
+  const w=document.getElementById(id); if(!w) return; w.innerHTML='';
+  for(let i=1;i<=5;i++){
+    const b=document.createElement('button'); b.className='rating-btn'; b.textContent=i; b.dataset.val=i;
+    b.onclick=(btn=>()=>{ w.querySelectorAll('.rating-btn').forEach(x=>x.classList.remove('sel')); btn.classList.add('sel'); })(b);
+    w.appendChild(b);
+  }
+}
+function buildRatingRows()    { ['r-clarity','r-engage','r-fair','r-feedback','r-respond'].forEach(buildRatingRow); }
+function buildPHRatingRows()  { ['ph-r-curr','ph-r-assess','ph-r-mentor','ph-r-collab'].forEach(buildRatingRow); }
+function buildDeanRatingRows(){ ['dean-r-attend','dean-r-commit','dean-r-quality','dean-r-comply'].forEach(buildRatingRow); }
+function getRowVal(id){ const s=document.querySelector('#'+id+' .rating-btn.sel'); return s?parseInt(s.dataset.val):0; }
+
+// ─── Anonymous hash helper ────────────────────────────────────────
+async function makeStudentHash(userCode, periodId){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(userCode+':'+periodId));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+// ─── Submit evaluations ───────────────────────────────────────────
+window.submitStudentEval = async function(){
+  const vals=['r-clarity','r-engage','r-fair','r-feedback','r-respond'].map(getRowVal);
+  if(vals.some(v=>v===0)){ alert('Please rate all criteria.'); return; }
+  if(!_activePeriod){ alert('No active evaluation period.'); return; }
+  const teacherId = document.getElementById('student-teacher-select').value;
+  const btn = document.getElementById('student-submit-btn');
+  btn.innerHTML='<span class="spinner"></span>Submitting...'; btn.disabled=true;
+  try {
+    const hash  = await makeStudentHash(currentUserId, _activePeriod.id);
+    const docId = hash.slice(0,16) + '_' + teacherId.slice(0,8);
+    const evalRef = doc(db, 'evaluations', docId);
+    const existing = await getDoc(evalRef);
+    if(existing.exists()){ alert('You have already submitted an evaluation for this teacher.'); return; }
+    await setDoc(evalRef, {
+      periodId: _activePeriod.id, teacherId,
+      raterId: currentUser.uid, raterRole:'student',
+      scores:{ clarity:vals[0], engagement:vals[1], fairness:vals[2], feedback:vals[3], responsiveness:vals[4] },
+      comments: document.getElementById('student-comments').value||'',
+      studentHash: hash, submittedAt: serverTimestamp()
+    });
+    await writeAudit('Submitted student evaluation',{teacherId, periodId:_activePeriod.id, program:currentProgram});
+
+    // Track submitted teachers
+    if(!window._submittedTeachers) window._submittedTeachers = [];
+    const submittedName = document.getElementById('student-teacher-select').selectedOptions[0]?.text || teacherId;
+    window._submittedTeachers.push(submittedName.split(' (')[0]);
+
+    // Remove the just-submitted teacher from the dropdown
+    const sel = document.getElementById('student-teacher-select');
+    const selectedOpt = sel.querySelector('option:checked');
+    if(selectedOpt) selectedOpt.remove();
+
+    // Update the submitted teachers list in the banner
+    const doneEl = document.getElementById('student-eval-done');
+    const listEl = document.getElementById('submitted-teachers-list');
+    listEl.textContent = 'Submitted for: ' + window._submittedTeachers.join(', ');
+    doneEl.style.display = 'flex';
+    doneEl.classList.remove('hidden');
+
+    // If there are more teachers to evaluate, keep the form visible
+    if(sel.options.length > 0){
+      // Clear ratings for next teacher
+      ['r-clarity','r-engage','r-fair','r-feedback','r-respond'].forEach(id=>{
+        document.querySelectorAll('#'+id+' .rating-btn').forEach(b=>b.classList.remove('sel'));
+      });
+      document.getElementById('student-comments').value = '';
+      // Update hint
+      document.getElementById('teacher-select-hint').textContent =
+        sel.options.length + ' teacher' + (sel.options.length!==1?'s':'') + ' remaining to evaluate.';
+    } else {
+      // All teachers evaluated — hide the form
+      document.getElementById('student-form').classList.add('hidden');
+      listEl.textContent = 'All teachers evaluated. ' + window._submittedTeachers.join(', ');
+      // Hide the "evaluate another" button since there are none left
+      const evalBtn = doneEl.querySelector('button');
+      if(evalBtn) evalBtn.style.display = 'none';
+    }
+  } catch(err){
+    console.error('[submitStudentEval] Full error:', err);
+    console.error('[submitStudentEval] Code:', err.code);
+    console.error('[submitStudentEval] Message:', err.message);
+    console.error('[submitStudentEval] currentUser:', currentUser);
+    console.error('[submitStudentEval] _activePeriod:', _activePeriod);
+    console.error('[submitStudentEval] teacherId:', document.getElementById('student-teacher-select').value);
+    alert('Submission failed: ' + (err.code || '') + ' — ' + err.message);
+  }
+  finally { btn.innerHTML='Submit evaluation'; btn.disabled=false; }
+};
+
+window.submitPHEval = async function(){
+  const vals=['ph-r-curr','ph-r-assess','ph-r-mentor','ph-r-collab'].map(getRowVal);
+  if(vals.some(v=>v===0)){ alert('Please rate all criteria.'); return; }
+  if(!_activePeriod){ alert('No active evaluation period.'); return; }
+  const teacherId=document.getElementById('ph-teacher-select').value;
+  const btn=document.getElementById('ph-submit-btn');
+  btn.innerHTML='<span class="spinner"></span>Submitting...'; btn.disabled=true;
+  try {
+    const docId   = 'ph_'+currentUser.uid.slice(0,12)+'_'+teacherId.slice(0,8)+'_'+_activePeriod.id.slice(0,8);
+    const evalRef = doc(db,'evaluations',docId);
+    const existing = await getDoc(evalRef);
+    if(existing.exists()){ alert('You have already evaluated this teacher this period.'); return; }
+    await setDoc(evalRef,{
+      periodId:_activePeriod.id, teacherId, raterId:currentUser.uid, raterRole:'program_head',
+      scores:{curriculum:vals[0],assessment:vals[1],mentoring:vals[2],collaboration:vals[3]},
+      comments:document.getElementById('ph-comments').value||'', submittedAt:serverTimestamp()
+    });
+    await writeAudit('Submitted program head evaluation',{teacherId});
+    document.getElementById('ph-eval-done').classList.remove('hidden');
+    document.getElementById('ph-form').style.opacity='.5';
+    document.getElementById('ph-form').style.pointerEvents='none';
+  } catch(err){ alert('Submission failed: '+err.message); }
+  finally { btn.innerHTML='Submit evaluation'; btn.disabled=false; }
+};
+
+window.submitDeanEval = async function(){
+  const vals=['dean-r-attend','dean-r-commit','dean-r-quality','dean-r-comply'].map(getRowVal);
+  if(vals.some(v=>v===0)){ alert('Please rate all criteria.'); return; }
+  if(!_activePeriod){ alert('No active evaluation period.'); return; }
+  const teacherId=document.getElementById('dean-teacher-select').value;
+  const btn=document.getElementById('dean-submit-btn');
+  btn.innerHTML='<span class="spinner"></span>Submitting...'; btn.disabled=true;
+  try {
+    const docId   = 'dean_'+currentUser.uid.slice(0,12)+'_'+teacherId.slice(0,8)+'_'+_activePeriod.id.slice(0,8);
+    const evalRef = doc(db,'evaluations',docId);
+    const existing = await getDoc(evalRef);
+    if(existing.exists()){ alert('You have already evaluated this teacher this period.'); return; }
+    await setDoc(evalRef,{
+      periodId:_activePeriod.id, teacherId, raterId:currentUser.uid, raterRole:'dean',
+      scores:{attendance:vals[0],commitment:vals[1],quality:vals[2],compliance:vals[3]},
+      comments:document.getElementById('dean-comments').value||'', submittedAt:serverTimestamp()
+    });
+    await writeAudit('Submitted dean evaluation',{teacherId});
+    document.getElementById('dean-eval-done').classList.remove('hidden');
+  } catch(err){ alert('Submission failed: '+err.message); }
+  finally { btn.innerHTML='Submit evaluation'; btn.disabled=false; }
+};
+
+window.clearStudentForm = function(){
+  document.querySelectorAll('#student-form .rating-btn').forEach(b=>b.classList.remove('sel'));
+  document.getElementById('student-comments').value='';
+};
+
+window.evaluateAnotherTeacher = function(){
+  // Just scroll to the teacher select and highlight it briefly
+  const sel = document.getElementById('student-teacher-select');
+  sel.focus();
+  sel.style.borderColor = '#534AB7';
+  sel.style.boxShadow = '0 0 0 3px rgba(83,74,183,0.15)';
+  setTimeout(()=>{ sel.style.borderColor=''; sel.style.boxShadow=''; }, 1500);
+  // Scroll teacher select into view
+  document.querySelector('.card:has(#student-teacher-select)').scrollIntoView({ behavior:'smooth', block:'start' });
+};
+
+// ─── Composite score calculator ───────────────────────────────────
+async function calcComposite(teacherId, periodId){
+  const snap=await getDocs(query(collection(db,'evaluations'),
+    where('teacherId','==',teacherId),where('periodId','==',periodId)));
+  const s=[],p=[],d=[];
+  snap.docs.forEach(doc=>{
+    const e=doc.data();
+    if(e.raterRole==='student'){const sc=e.scores;s.push((sc.clarity+sc.engagement+sc.fairness+sc.feedback+sc.responsiveness)/5);}
+    if(e.raterRole==='program_head'){const sc=e.scores;p.push((sc.curriculum+sc.assessment+sc.mentoring+sc.collaboration)/4);}
+    if(e.raterRole==='dean'){const sc=e.scores;d.push((sc.attendance+sc.commitment+sc.quality+sc.compliance)/4);}
+  });
+  const avg=arr=>arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:0;
+  return { composite:parseFloat((avg(s)*.5+avg(p)*.3+avg(d)*.2).toFixed(2)),
+           studentAvg:parseFloat(avg(s).toFixed(2)), phAvg:parseFloat(avg(p).toFixed(2)), deanAvg:parseFloat(avg(d).toFixed(2)),
+           studentCount:s.length, phCount:p.length, deanCount:d.length };
+}
+
+// ─── Teacher row builder ──────────────────────────────────────────
+function buildTeacherRow(t, container){
+  const c=t.composite||0;
+  const div=document.createElement('div'); div.className='teacher-row';
+  const init=(t.fullName||'').split(' ').filter(w=>/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0]).join('');
+  div.innerHTML='<div class="avatar" style="background:#EEEDFE;color:#3C3489">'+init+'</div>'
+    +'<div class="score-bar-wrap"><div style="font-size:13px;font-weight:500">'+(t.fullName||'')+'</div>'
+    +'<div style="font-size:11px;color:#888;margin-bottom:3px"><span class="prog-tag">'+progTag(t.programs||[])+'</span>'
+    +' · '+(t.studentCount||0)+' student eval'+(t.studentCount!==1?'s':'')+'</div>'
+    +'<div class="score-bar-bg"><div class="score-bar-fill" style="width:'+(c/5*100)+'%;background:'+scoreColor(c)+'"></div></div>'
+    +'</div><div class="score-num" style="color:'+scoreColor(c)+'">'+c+'</div>';
+  container.appendChild(div);
+}
+
+// ─── Admin dashboard ──────────────────────────────────────────────
+async function loadAdminDashboard(){
+  const tSnap=await getDocs(query(collection(db,'teachers'),where('isActive','==',true)));
+  const eSnap=await getDocs(collection(db,'evaluations'));
+  const sCount=eSnap.docs.filter(d=>d.data().raterRole==='student').length;
+  const pCount=eSnap.docs.filter(d=>d.data().raterRole==='program_head').length;
+  const dCount=eSnap.docs.filter(d=>d.data().raterRole==='dean').length;
+  document.getElementById('a-total').textContent=eSnap.size;
+  document.getElementById('a-teacher-count').textContent=tSnap.size;
+  document.getElementById('a-student-count').textContent=sCount;
+  document.getElementById('a-ph-count').textContent=pCount;
+  document.getElementById('a-dean-count').textContent=dCount;
+  const mx=Math.max(sCount,pCount,dCount,1);
+  document.getElementById('a-student-bar').style.width=(sCount/mx*100)+'%';
+  document.getElementById('a-ph-bar').style.width=(pCount/mx*100)+'%';
+  document.getElementById('a-dean-bar').style.width=(dCount/mx*100)+'%';
+  const rows=[];
+  for(const tDoc of tSnap.docs){
+    const t={id:tDoc.id,...tDoc.data()};
+    const sc=_activePeriod?await calcComposite(t.id,_activePeriod.id):{composite:0,studentCount:0};
+    rows.push({...t,...sc});
+  }
+  rows.sort((a,b)=>b.composite-a.composite);
+  const composites=rows.filter(r=>r.composite>0).map(r=>r.composite);
+  document.getElementById('a-avg').textContent=composites.length?(composites.reduce((a,b)=>a+b,0)/composites.length).toFixed(2):'—';
+  const list=document.getElementById('admin-top-list'); list.innerHTML='';
+  rows.forEach(t=>buildTeacherRow(t,list));
+}
+
+// ─── Tabs ─────────────────────────────────────────────────────────
+window.phTab = function(id,el){
+  document.querySelectorAll('#screen-proghead .tab').forEach(t=>t.classList.remove('active')); el.classList.add('active');
+  document.getElementById('ph-eval').classList.toggle('hidden',id!=='eval');
+  document.getElementById('ph-reports').classList.toggle('hidden',id!=='reports');
+  if(id==='reports') buildPHReports();
+};
+window.deanTab = function(id,el){
+  document.querySelectorAll('#screen-dean .tab').forEach(t=>t.classList.remove('active')); el.classList.add('active');
+  document.getElementById('dean-eval').classList.toggle('hidden',id!=='eval');
+  document.getElementById('dean-overview').classList.toggle('hidden',id!=='overview');
+  if(id==='overview') buildDeanOverview();
+};
+
+async function buildPHReports(){
+  const l=document.getElementById('ph-teacher-list'); l.innerHTML='';
+  const snap=await getDocs(query(collection(db,'teachers'),where('isActive','==',true)));
+  for(const tDoc of snap.docs){
+    const t={id:tDoc.id,...tDoc.data()};
+    const sc=_activePeriod?await calcComposite(t.id,_activePeriod.id):{composite:0,studentAvg:'—',phAvg:'—',deanAvg:'—'};
+    const div=document.createElement('div'); div.className='teacher-row';
+    div.innerHTML='<div style="flex:1"><div style="font-size:13px;font-weight:500">'+t.fullName
+      +' <span class="prog-tag">'+progTag(t.programs)+'</span></div>'
+      +'<div style="font-size:11px;color:#888;margin-top:2px">PH: <strong>'+(sc.phAvg||'—')+'</strong>'
+      +' · Student: '+(sc.studentAvg||'—')+' · Dean: '+(sc.deanAvg||'—')
+      +' · Composite: <span style="color:'+scoreColor(sc.composite||0)+';font-weight:500">'+(sc.composite||'—')+'</span></div></div>';
+    l.appendChild(div);
+  }
+}
+
+async function buildDeanOverview(){
+  const snap=await getDocs(query(collection(db,'teachers'),where('isActive','==',true)));
+  const eSnap=await getDocs(collection(db,'evaluations'));
+  document.getElementById('dean-total-evals').textContent=eSnap.size;
+  document.getElementById('dean-total-teachers').textContent=snap.size;
+  const l=document.getElementById('dean-teacher-list'); l.innerHTML='';
+  let composites=[];
+  for(const tDoc of snap.docs){
+    const t={id:tDoc.id,...tDoc.data()};
+    const sc=_activePeriod?await calcComposite(t.id,_activePeriod.id):{composite:0,studentCount:0};
+    if(sc.composite>0) composites.push(sc.composite);
+    buildTeacherRow({...t,...sc},l);
+  }
+  document.getElementById('dean-avg-score').textContent=composites.length?(composites.reduce((a,b)=>a+b,0)/composites.length).toFixed(2):'—';
+}
+
+window.adminTab = function(id,el){
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active')); el.classList.add('active');
+  ['dashboard','teachers','audit','export','reminders'].forEach(t=>{
+    const e2=document.getElementById('admin-'+t); if(e2) e2.classList.toggle('hidden',t!==id);
+  });
+  if(id==='audit')    buildAuditLog();
+  if(id==='teachers') buildTeacherTable();
+};
+
+async function buildTeacherTable(){
+  const snap=await getDocs(collection(db,'teachers'));
+  const tbody=document.getElementById('teacher-table'); tbody.innerHTML='';
+  for(const tDoc of snap.docs){
+    const t={id:tDoc.id,...tDoc.data()};
+    const sc=_activePeriod?await calcComposite(t.id,_activePeriod.id):{composite:0};
+    const c=sc.composite;
+    const tr=document.createElement('tr');
+    tr.innerHTML='<td style="font-weight:500">'+(t.fullName||'')+'</td>'
+      +'<td><span class="prog-tag">'+progTag(t.programs||[])+'</span></td>'
+      +'<td><span style="font-weight:500;color:'+scoreColor(c)+'">'+c+'</span></td>'
+      +'<td>'+(sc.studentCount||0)+'</td>'
+      +'<td><span class="badge badge-success">Active</span></td>';
+    tbody.appendChild(tr);
+  }
+}
+
+window.addTeacher = async function(){
+  const n=document.getElementById('new-teacher-name').value.trim();
+  const p=document.getElementById('new-teacher-program').value;
+  if(!n){ alert('Enter teacher name.'); return; }
+  if(!p){ alert('Select a program.'); return; }
+  await addDoc(collection(db,'teachers'),{
+    fullName:n, programs:p==='ALL'?['ALL']:[p],
+    isActive:true, createdAt:serverTimestamp()
+  });
+  document.getElementById('new-teacher-name').value='';
+  document.getElementById('new-teacher-program').value='';
+  await buildTeacherTable();
+  await writeAudit('Added teacher: '+n,{programs:[p]});
+};
+
+async function buildAuditLog(){
+  const snap=await getDocs(query(collection(db,'auditLogs'),orderBy('createdAt','desc'),limit(50)));
+  const list=document.getElementById('audit-log-list'); list.innerHTML='';
+  const rc={student:'#534AB7',program_head:'#0F6E56',proghead:'#0F6E56',dean:'#BA7517',admin:'#185FA5'};
+  snap.docs.forEach(d=>{
+    const e=d.data();
+    const div=document.createElement('div'); div.className='audit-row';
+    const ts=e.createdAt?.toDate?e.createdAt.toDate().toLocaleString():'just now';
+    div.innerHTML='<div class="audit-dot" style="background:'+(rc[e.role]||'#888')+'"></div>'
+      +'<div style="flex:1"><div>'+e.action+'</div>'
+      +'<div style="color:#888;margin-top:1px;font-family:monospace">'+(e.userCode||'')+'</div>'
+      +'<div style="color:#bbb">'+(e.role||'')+' · '+ts+'</div></div>';
+    list.appendChild(div);
+  });
+}
+
+window.exportCSV = async function(){
+  const snap=await getDocs(query(collection(db,'teachers'),where('isActive','==',true)));
+  const rows=[['Teacher','Programs','Student Avg (50%)','PH Avg (30%)','Dean Avg (20%)','Composite','Student Evals']];
+  for(const tDoc of snap.docs){
+    const t=tDoc.data();
+    const sc=_activePeriod?await calcComposite(tDoc.id,_activePeriod.id):{};
+    rows.push(['"'+t.fullName+'"','"'+progTag(t.programs)+'"',
+      sc.studentAvg||'',sc.phAvg||'',sc.deanAvg||'',sc.composite||'',sc.studentCount||0]);
+  }
+  downloadFile('evalpro_scores.csv','data:text/csv;charset=utf-8,'+encodeURIComponent(rows.map(r=>r.join(',')).join('\n')));
+  showExportMsg('CSV exported: evalpro_scores.csv');
+  await writeAudit('Exported composite scores CSV');
+};
+
+window.exportAuditCSV = async function(){
+  const snap=await getDocs(query(collection(db,'auditLogs'),orderBy('createdAt','desc'),limit(500)));
+  const rows=[['Time','Role','User Code','Action']];
+  snap.docs.forEach(d=>{
+    const e=d.data();
+    const ts=e.createdAt?.toDate?e.createdAt.toDate().toLocaleString():'';
+    rows.push(['"'+ts+'"','"'+(e.role||'')+'"','"'+(e.userCode||'')+'"','"'+(e.action||'')+'"']);
+  });
+  downloadFile('audit_log.csv','data:text/csv;charset=utf-8,'+encodeURIComponent(rows.map(r=>r.join(',')).join('\n')));
+  showExportMsg('Audit log exported: audit_log.csv');
+};
+
+// ─── PDF Export ──────────────────────────────────────────────────
+
+async function waitForJsPDF(){
+  for(let i=0;i<50;i++){
+    if(window.jspdf&&window.jspdf.jsPDF) return window.jspdf.jsPDF;
+    await new Promise(r=>setTimeout(r,100));
+  }
+  throw new Error('jsPDF failed to load. Check your internet connection.');
+}
+
+window.exportPDF = async function(){
+  const JsPDF = await waitForJsPDF();
+  const doc2 = new JsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+  const uni = 'EvalPro — Teacher Evaluation System';
+  const period = _activePeriod ? _activePeriod.label : 'All periods';
+  const generated = new Date().toLocaleString();
+
+  // Header
+  doc2.setFillColor(60,52,137);
+  doc2.rect(0,0,210,28,'F');
+  doc2.setTextColor(255,255,255);
+  doc2.setFontSize(16); doc2.setFont('helvetica','bold');
+  doc2.text(uni, 14, 12);
+  doc2.setFontSize(10); doc2.setFont('helvetica','normal');
+  doc2.text('Composite Scores Report  |  '+period, 14, 20);
+  doc2.text('Generated: '+generated, 14, 26);
+
+  // Fetch data
+  const snap = await getDocs(query(collection(db,'teachers'),where('isActive','==',true)));
+  const rows2 = [];
+  for(const tDoc of snap.docs){
+    const t = tDoc.data();
+    const sc = _activePeriod ? await calcComposite(tDoc.id,_activePeriod.id) : {};
+    rows2.push([
+      t.fullName||'—',
+      progTag(t.programs||[]),
+      sc.studentAvg||'—',
+      sc.phAvg||'—',
+      sc.deanAvg||'—',
+      sc.composite||'—',
+      (sc.studentCount||0)+' evals'
+    ]);
+  }
+  rows2.sort((a,b)=> parseFloat(b[5])||0 - parseFloat(a[5])||0);
+
+  doc2.autoTable({
+    startY: 34,
+    head: [['Teacher','Programs','Student (50%)','Prog Head (30%)','Dean (20%)','Composite','Evaluations']],
+    body: rows2,
+    headStyles:{ fillColor:[60,52,137], textColor:255, fontStyle:'bold', fontSize:9 },
+    bodyStyles:{ fontSize:9, textColor:[26,26,24] },
+    alternateRowStyles:{ fillColor:[245,245,243] },
+    columnStyles:{
+      0:{ cellWidth:42 }, 1:{ cellWidth:28 }, 2:{ cellWidth:24 },
+      3:{ cellWidth:24 }, 4:{ cellWidth:24 }, 5:{ cellWidth:20 }, 6:{ cellWidth:24 }
+    },
+    margin:{ left:14, right:14 },
+    didParseCell: function(data){
+      if(data.section==='body' && data.column.index===5){
+        const v = parseFloat(data.cell.raw);
+        if(v>=4.5) data.cell.styles.textColor=[15,110,86];
+        else if(v>=4.0) data.cell.styles.textColor=[60,52,137];
+        else if(v>=3.5) data.cell.styles.textColor=[186,117,23];
+        else if(v>0) data.cell.styles.textColor=[163,45,45];
+        data.cell.styles.fontStyle='bold';
+      }
+    }
+  });
+
+  // Footer
+  const pageCount = doc2.internal.getNumberOfPages();
+  for(let i=1;i<=pageCount;i++){
+    doc2.setPage(i);
+    doc2.setFontSize(8); doc2.setTextColor(150);
+    doc2.text('EvalPro Composite Scores Report', 14, 290);
+    doc2.text('Page '+i+' of '+pageCount, 196, 290, {align:'right'});
+  }
+
+  doc2.save('evalpro_composite_scores.pdf');
+  showExportMsg('PDF downloaded: evalpro_composite_scores.pdf');
+  await writeAudit('Exported composite scores PDF');
+};
+
+window.exportAuditPDF = async function(){
+  const JsPDF = await waitForJsPDF();
+  const doc2 = new JsPDF({ orientation:'landscape', unit:'mm', format:'a4' });
+
+  doc2.setFillColor(60,52,137);
+  doc2.rect(0,0,297,22,'F');
+  doc2.setTextColor(255,255,255);
+  doc2.setFontSize(14); doc2.setFont('helvetica','bold');
+  doc2.text('EvalPro — Audit Log', 14, 10);
+  doc2.setFontSize(9); doc2.setFont('helvetica','normal');
+  doc2.text('Generated: '+new Date().toLocaleString(), 14, 18);
+
+  const snap = await getDocs(query(collection(db,'auditLogs'),orderBy('createdAt','desc'),limit(500)));
+  const rows2 = snap.docs.map(d=>{
+    const e=d.data();
+    const ts=e.createdAt?.toDate?e.createdAt.toDate().toLocaleString():'';
+    return [ts, e.role||'—', e.userCode||'—', e.action||'—'];
+  });
+
+  doc2.autoTable({
+    startY: 28,
+    head:[['Timestamp','Role','User ID','Action']],
+    body: rows2,
+    headStyles:{ fillColor:[60,52,137], textColor:255, fontStyle:'bold', fontSize:9 },
+    bodyStyles:{ fontSize:8, textColor:[26,26,24] },
+    alternateRowStyles:{ fillColor:[245,245,243] },
+    columnStyles:{ 0:{cellWidth:50}, 1:{cellWidth:28}, 2:{cellWidth:36}, 3:{cellWidth:'auto'} },
+    margin:{ left:14, right:14 }
+  });
+
+  const pageCount = doc2.internal.getNumberOfPages();
+  for(let i=1;i<=pageCount;i++){
+    doc2.setPage(i);
+    doc2.setFontSize(8); doc2.setTextColor(150);
+    doc2.text('EvalPro Audit Log', 14, 200);
+    doc2.text('Page '+i+' of '+pageCount, 283, 200, {align:'right'});
+  }
+
+  doc2.save('evalpro_audit_log.pdf');
+  showExportMsg('Audit log PDF downloaded: evalpro_audit_log.pdf');
+};
+
+function showExportMsg(msg){ const el=document.getElementById('export-msg'); el.className='alert alert-success'; el.textContent=msg; el.classList.remove('hidden'); }
+function downloadFile(fn,d){ const a=document.createElement('a'); a.href=d; a.download=fn; a.click(); }
+
+// ─── Email Reminders via EmailJS ─────────────────────────────────
+// Sends directly from the browser — no server needed.
+// Free tier: 200 emails/month at emailjs.com
+window.sendReminder = async function(group){
+  const serviceId  = document.getElementById('ejs-service').value.trim();
+  const templateId = document.getElementById('ejs-template').value.trim();
+  const pubKey     = document.getElementById('ejs-pubkey').value.trim();
+  const log        = document.getElementById('reminder-log');
+  const btn        = event?.target;
+
+  if(!serviceId || !templateId || !pubKey){
+    log.style.color = '#A32D2D';
+    log.textContent = 'Please fill in your EmailJS Service ID, Template ID, and Public Key above.';
+    return;
+  }
+
+  if(btn){ btn.textContent = 'Sending...'; btn.disabled = true; }
+
+  try {
+    // Load EmailJS SDK if not already loaded
+    if(!window.emailjs){
+      await new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js';
+        s.onload = res; s.onerror = rej;
+        document.head.appendChild(s);
+      });
+    }
+    window.emailjs.init({ publicKey: pubKey });
+
+    // Determine target roles
+    const roleMap = {
+      students: ['student'],
+      heads:    ['program_head'],
+      deans:    ['dean'],
+      all:      ['student', 'program_head', 'dean']
+    };
+    const targetRoles = roleMap[group] || ['student'];
+    const period = _activePeriod ? _activePeriod.label : 'current evaluation period';
+
+    // Fetch users from Firestore
+    let allUsers = [];
+    for(const role of targetRoles){
+      const snap = await getDocs(query(
+        collection(db, 'users'),
+        where('role', '==', role)
+      ));
+      snap.docs.forEach(d => allUsers.push(d.data()));
+    }
+
+    const recipients = allUsers.filter(u => u.email && u.isActive !== false);
+
+    if(recipients.length === 0){
+      log.style.color = '#A32D2D';
+      log.textContent = 'No users found for "' + group + '". Users appear here after they sign in at least once.';
+      return;
+    }
+
+    // Message per role
+    const messages = {
+      student:      'You have a pending teacher evaluation for ' + period + '. Your responses are fully anonymous. Please log in and submit before the deadline.',
+      program_head: 'You have pending teacher evaluations to complete for ' + period + '. Your ratings carry 30% of the composite score. Please log in and submit.',
+      dean:         'You have pending teacher evaluations to complete for ' + period + '. Your ratings carry 20% of the composite score. Please log in and submit.',
+    };
+    const subjects = {
+      student:      '[EvalPro] Reminder: Submit your teacher evaluation',
+      program_head: '[EvalPro] Action required: Complete teacher evaluations',
+      dean:         '[EvalPro] Reminder: Teacher evaluation deadline approaching',
+    };
+    const roleLabels = { student:'Student', program_head:'Program Head', dean:'Dean' };
+
+    let sent = 0, failed = 0;
+
+    for(const u of recipients){
+      try {
+        await window.emailjs.send(serviceId, templateId, {
+          to_email: u.email,
+          to_name:  u.userCode || u.email,
+          subject:  subjects[u.role]  || '[EvalPro] Evaluation reminder',
+          message:  messages[u.role]  || 'Please complete your evaluation for ' + period + '.',
+          period:   period,
+          role:     roleLabels[u.role] || u.role,
+          app_url:  window.location.origin,
+        });
+        sent++;
+      } catch(err){
+        console.error('Failed to send to ' + u.email + ':', err);
+        failed++;
+      }
+      // Respect EmailJS rate limit (1 req / 200ms safe)
+      await new Promise(r => setTimeout(r, 250));
+    }
+
+    await writeAudit('Sent email reminders to ' + group, { sent, failed, group, period });
+
+    log.style.color = failed === 0 ? '#3B6D11' : '#BA7517';
+    const ts   = new Date().toLocaleTimeString();
+    const prev = log.textContent === 'No reminders sent this session.' ? '' : log.textContent + '';
+    log.textContent = prev + ts + ' — Sent ' + sent + ' reminder' + (sent !== 1 ? 's' : '')
+      + (failed > 0 ? ', ' + failed + ' failed' : '') + ' to ' + group + '.';
+
+  } catch(err){
+    log.style.color = '#A32D2D';
+    log.textContent = 'Error: ' + err.message;
+    console.error('[reminders]', err);
+  } finally {
+    if(btn){ btn.textContent = 'Send now'; btn.disabled = false; }
+  }
+};
+
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+</body>
+</html>
